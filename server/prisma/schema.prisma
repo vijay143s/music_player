@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  displayName String?
+  playlists Playlist[]
+  createdAt DateTime  @default(now())
+}
+
+model Playlist {
+  id        String   @id @default(cuid())
+  name      String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  tracks    PlaylistTrack[]
+  createdAt DateTime @default(now())
+}
+
+model Track {
+  id        String   @id @default(cuid())
+  driveFileId String @unique
+  title     String
+  mimeType  String
+  durationSeconds Int? // can be populated after first stream
+  playlists PlaylistTrack[]
+  createdAt DateTime @default(now())
+}
+
+model PlaylistTrack {
+  id         String   @id @default(cuid())
+  playlist   Playlist @relation(fields: [playlistId], references: [id])
+  playlistId String
+  track      Track    @relation(fields: [trackId], references: [id])
+  trackId    String
+  order      Int      @default(0)
+  addedAt    DateTime @default(now())
+}
