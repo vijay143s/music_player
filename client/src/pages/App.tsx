@@ -84,8 +84,8 @@ const App: React.FC = () => {
       setFiles(normalizedFiles);
       setLibrarySize(totalSize);
     } catch (err) {
-      console.error('Failed to load Dropbox library', err);
-      setError('Unable to load your Dropbox library right now. Please check your token and try again.');
+  console.error('Failed to load cloud library', err);
+  setError('Unable to load your music library right now. Please verify the server configuration and try again.');
       setLibrarySize(0);
     } finally {
       setIsLoading(false);
@@ -433,7 +433,7 @@ const App: React.FC = () => {
               Favorites
             </button>
           </nav>
-          <div className="sidebar__footer">Connected to Dropbox</div>
+          <div className="sidebar__footer">Backed by Oracle Object Storage</div>
         </aside>
 
         <main className="main-content">

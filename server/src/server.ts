@@ -3,7 +3,6 @@ import cors from 'cors';
 import morgan from 'morgan';
 import driveRouter from './routes/drive';
 import streamRouter from './routes/stream';
-import authRouter from './routes/auth';
 import usersRouter from './routes/users';
 
 export const app = express();
@@ -18,5 +17,4 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.use('/api/drive', driveRouter);
 app.use('/api/stream', streamRouter);
-app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);

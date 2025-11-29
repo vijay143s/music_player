@@ -71,7 +71,7 @@ const Library: React.FC<Props> = ({ files, onPlay, onDelete, totalSize, isLoadin
         <div className="library__header">
           <div>
             <h2>Your Library</h2>
-            <p>No tracks found. Drop some beats into your Dropbox folder.</p>
+            <p>No tracks found. Upload some beats to your Oracle Object Storage bucket.</p>
           </div>
         </div>
         <div className="library__empty" role="status">
@@ -140,7 +140,7 @@ const Library: React.FC<Props> = ({ files, onPlay, onDelete, totalSize, isLoadin
                 <span className="library__subtitle" title={file.metadata?.description ?? undefined}>
                   {[file.metadata?.artist, file.metadata?.album, formatDuration(file.metadata?.durationMs)]
                     .filter(Boolean)
-                    .join(' • ') || file.path_display || file.path_lower || 'Dropbox audio'}
+                    .join(' • ') || file.path_display || file.path_lower || 'Cloud audio'}
                 </span>
                 {file.metadata?.description && (
                   <span className="library__description">{file.metadata.description}</span>

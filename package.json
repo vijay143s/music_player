@@ -1,6 +1,7 @@
 {
   "name": "musicwebsite",
   "private": true,
+  "type": "module",
   "workspaces": ["server", "client"],
   "scripts": {
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
@@ -10,9 +11,10 @@
   },
   "devDependencies": {
     "concurrently": "^9.0.0",
-    "eslint": "^9.11.0",
+  "eslint": "^9.11.0",
     "@typescript-eslint/parser": "^8.0.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
-    "prettier": "^3.2.5"
+    "prettier": "^3.2.5",
+    "typescript-eslint": "^8.11.0"
   }
 }

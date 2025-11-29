@@ -144,12 +144,12 @@ const Player: React.FC<Props> = ({
 
   const subtitleParts = useMemo(() => {
     if (!currentTrack?.metadata) {
-      return ['Streaming from Dropbox'];
+  return ['Streaming from cloud storage'];
     }
     const parts = [currentTrack.metadata.artist, currentTrack.metadata.album, currentTrack.metadata.genre].filter(
       Boolean
     ) as string[];
-    return parts.length ? parts : ['Streaming from Dropbox'];
+  return parts.length ? parts : ['Streaming from cloud storage'];
   }, [currentTrack]);
 
   const detailParts = useMemo(() => {

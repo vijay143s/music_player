@@ -107,10 +107,10 @@ const Player = ({ currentTrack, queue, onNext, onPrevious, hasNext, hasPrevious,
     const artworkSource = currentTrack?.metadata?.artworkUrl ?? null;
     const subtitleParts = useMemo(() => {
         if (!currentTrack?.metadata) {
-            return ['Streaming from Dropbox'];
+            return ['Streaming from cloud storage'];
         }
         const parts = [currentTrack.metadata.artist, currentTrack.metadata.album, currentTrack.metadata.genre].filter(Boolean);
-        return parts.length ? parts : ['Streaming from Dropbox'];
+        return parts.length ? parts : ['Streaming from cloud storage'];
     }, [currentTrack]);
     const detailParts = useMemo(() => {
         if (!currentTrack?.metadata) {

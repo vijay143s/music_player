@@ -22,7 +22,6 @@ export async function listAudioFiles(): Promise<DriveAudioFile[]> {
 
 export async function streamFile(req: Request, res: Response): Promise<void> {
   const { fileId } = req.params;
-  const range = req.headers.range; // e.g. bytes=0-
 
   // TODO: Use googleapis drive.files.get({ fileId, alt: 'media' }) and support Range by passing headers
   // For now send placeholder response so frontend can be wired.

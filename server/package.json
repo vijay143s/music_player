@@ -16,11 +16,10 @@
     "morgan": "^1.10.0",
     "bcrypt": "^5.1.1",
     "jsonwebtoken": "^9.0.2",
-    "googleapis": "^131.0.0",
-    "cross-fetch": "^4.0.0",
-    "dropbox": "^10.34.0",
+  "googleapis": "^131.0.0",
     "multer": "^1.4.5-lts.1",
-    "@prisma/client": "^5.15.0"
+    "@prisma/client": "^5.15.0",
+    "oci-sdk": "^2.102.1"
   },
   "devDependencies": {
     "tsx": "^4.7.0",

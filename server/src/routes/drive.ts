@@ -1,8 +1,6 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-// Placeholder Google Drive routes
-// Switchable provider: using Dropbox implementation
-import { deleteAudioFile, listAudioFiles, uploadAudioFile } from '../services/dropbox';
+import { deleteAudioFile, listAudioFiles, uploadAudioFile } from '../services/objectStorage';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });

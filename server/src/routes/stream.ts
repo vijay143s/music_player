@@ -1,6 +1,6 @@
 import { Router } from 'express';
 // Use Dropbox streaming proxy
-import { streamFile } from '../services/dropbox';
+import { streamFile } from '../services/objectStorage';
 import type { Request, Response } from 'express';
 
 const router = Router();

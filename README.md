@@ -1,9 +1,10 @@
 # Music Streaming Prototype (Spotify-like)
 
-This is a learning prototype for a Spotify-style web app using Dropbox (or Google Drive) as the storage backend for audio files. Not production ready.
+This is a learning prototype for a Spotify-style web app that now uses Oracle Cloud Object Storage as the audio backend. Not production ready.
 
 ## Features (Planned)
-- Google Drive integration (list and stream audio files)
+- Oracle Object Storage integration (upload, list, duplicate detection, range streaming)
+- Google Drive integration (future experiment)
 - User auth (JWT) & playlists (SQLite via Prisma)
 - React frontend (library, player, playlists)
 - Range-based streaming endpoint
@@ -18,7 +19,7 @@ Only stream audio you own rights to. Google Drive + this prototype is **not** a 
 | Backend | Node.js + Express + TypeScript |
 | DB | SQLite (Prisma ORM) |
 | Auth | JWT (planned) |
-| Storage | Dropbox API (current) with rich metadata support or Google Drive |
+| Storage | Oracle Cloud Object Storage (current) with rich metadata support |
 | Profiles | File-backed listener profiles (no login) |
 
 ## Getting Started
@@ -39,26 +40,30 @@ GOOGLE_CLIENT_ID=your_client_id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:4000/api/auth/google/callback
 GOOGLE_SERVICE_ACCOUNT_KEY_JSON=./service-account.json
-# Dropbox (current)
-DROPBOX_ACCESS_TOKEN=your_long_lived_access_token # must include files.metadata.read & files.content.read scopes
-DROPBOX_FOLDER=/music
-DROPBOX_APP_KEY=your_app_key
-DROPBOX_APP_SECRET=your_app_secret
-DROPBOX_REDIRECT_URI=http://localhost:4000/api/auth/dropbox/callback
-# Optional: surface playlist/track metadata and artwork pulled from custom property templates
-DROPBOX_PROPERTY_TEMPLATE_IDS=ptid:sample-template-id,ptid:another-template
+# Oracle Cloud Object Storage
+OCI_REGION=ap-hyderabad-1
+OCI_TENANCY_OCID=ocid1.tenancy.oc1..example
+OCI_USER_OCID=ocid1.user.oc1..example
+OCI_FINGERPRINT=aa:bb:cc:dd:ee:ff
+OCI_PRIVATE_KEY_PATH=./oci_api_key.pem
+OCI_BUCKET_NAMESPACE=your_namespace
+OCI_BUCKET_NAME=music-library
+OCI_OBJECT_PREFIX=music
+# Upload behavior tuning
+FILE_DUPLICATE_THRESHOLD=0.7
+DELETE_PASSWORD=delete143$
 # Optional: override where listener profiles are stored (defaults to server/data/users.json)
 USER_STORE_PATH=./server/data/users.json
 ```
 
 ## Storage Integration Outline
-Dropbox:
-- Use a long‑lived access token for a test account; list files from a folder (e.g., /music).
-- Stream via server proxy to support Range (seek); server forwards Range to Dropbox content endpoint and pipes.
+Oracle Cloud Object Storage (current):
+- Uses the official OCI Node SDK with API keys (tenancy, user, fingerprint, private key).
+- Audio files are stored under a configurable bucket/prefix; uploads go through the server (Multer + `putObject`).
+- Range streaming is supported by proxying `getObject` responses (so the player can seek within tracks).
 
-Google Drive (alternative):
-- OAuth2 per user; list files by mimeType.
-- Stream via drive.files.get with Range forwarding and piping.
+Legacy Google Drive/Dropbox stubs (unused):
+- Left in the repo for future experiments but not wired into the current UI.
 
 ## Scripts
 | Script | Description |
