@@ -153,6 +153,49 @@ export async function listAudioFiles(): Promise<DropboxAudioFile[]> {
   }
 }
 
+export async function uploadAudioFile(fileName: string, contents: Buffer): Promise<DropboxAudioFile> {
+  const token = getAccessToken();
+  if (!token) throw new Error('Dropbox access token not configured');
+
+  const sanitizedFolder = baseFolder === '/' ? '' : baseFolder.replace(/\/$/, '');
+  const folderWithLeadingSlash = sanitizedFolder ? `/${sanitizedFolder}` : '';
+  const rawPath = `${folderWithLeadingSlash}/${fileName}`;
+  const normalizedPath = rawPath.replace(/\/{2,}/g, '/');
+
+  const pathWithLeadingSlash = normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
+
+  const dbx = createClient(token);
+
+  const uploadResult = await dbx.filesUpload({
+    path: pathWithLeadingSlash,
+    contents,
+    mode: { '.tag': 'add' },
+    autorename: true,
+    mute: true,
+  });
+
+  const entry: any = uploadResult.result;
+
+  return {
+    id: entry.id,
+    name: entry.name,
+    path_lower: entry.path_lower,
+    path_display: entry.path_display,
+    size: entry.size,
+    metadata: extractMetadata(entry),
+  };
+}
+
+export async function deleteAudioFile(path: string): Promise<void> {
+  const token = getAccessToken();
+  if (!token) throw new Error('Dropbox access token not configured');
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const dbx = createClient(token);
+
+  await dbx.filesDeleteV2({ path: normalizedPath });
+}
+
 // Stream via server proxy: call Dropbox content endpoint and pipe response with Range support
 export async function streamFile(req: Request, res: Response): Promise<void> {
   const token = getAccessToken();

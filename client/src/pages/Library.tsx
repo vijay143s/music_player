@@ -4,6 +4,8 @@ import type { AudioFile } from '../types';
 interface Props {
   files: AudioFile[];
   onPlay: (file: AudioFile) => void;
+  onDelete: (file: AudioFile) => void | Promise<void>;
+  totalSize?: number;
   isLoading: boolean;
   activeTrackId: string | null;
 }
@@ -26,10 +28,17 @@ const formatDuration = (durationMs?: number) => {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 };
 
-const cleanName = (name: string) => name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+const cleanName = (name: string) =>
+  name
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[0-9]+/g, '')
+    .replace(/[^a-zA-Z\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'Track';
 
-const Library: React.FC<Props> = ({ files, onPlay, isLoading, activeTrackId }) => {
+const Library: React.FC<Props> = ({ files, onPlay, onDelete, totalSize, isLoading, activeTrackId }) => {
   const placeholderRows = useMemo(() => Array.from({ length: 6 }), []);
+  const totalSizeLabel = typeof totalSize === 'number' && totalSize > 0 ? formatFileSize(totalSize) : null;
 
   if (isLoading) {
     return (
@@ -80,7 +89,10 @@ const Library: React.FC<Props> = ({ files, onPlay, isLoading, activeTrackId }) =
       <div className="library__header">
         <div>
           <h2>Your Library</h2>
-          <p>{files.length} {files.length === 1 ? 'track' : 'tracks'} ready to play</p>
+          <p>
+            {files.length} {files.length === 1 ? 'track' : 'tracks'} ready to play
+            {totalSizeLabel ? ` • ${totalSizeLabel} total` : ''}
+          </p>
         </div>
         <button
           type="button"
@@ -102,12 +114,18 @@ const Library: React.FC<Props> = ({ files, onPlay, isLoading, activeTrackId }) =
           const accent = displayName.charAt(0).toUpperCase() || '♪';
 
           return (
-            <button
+            <div
               key={file.id}
-              type="button"
               className={`library__row${isActive ? ' is-active' : ''}`}
-              onClick={() => onPlay(file)}
               role="listitem"
+              tabIndex={0}
+              onClick={() => onPlay(file)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ' || event.key === 'Space' || event.key === 'Spacebar') {
+                  event.preventDefault();
+                  onPlay(file);
+                }
+              }}
             >
               <span className="library__index">{index + 1}</span>
               <span className="library__artwork" aria-hidden>
@@ -132,7 +150,18 @@ const Library: React.FC<Props> = ({ files, onPlay, isLoading, activeTrackId }) =
                 {isActive ? 'Playing' : 'Play'}
               </span>
               <span className="library__meta-muted">{formatFileSize(file.size)}</span>
-            </button>
+              <button
+                type="button"
+                className="library__delete"
+                onClick={event => {
+                  event.stopPropagation();
+                  onDelete(file);
+                }}
+                aria-label={`Delete ${displayName}`}
+              >
+                Delete
+              </button>
+            </div>
           );
         })}
       </div>

@@ -277,6 +277,64 @@ button:disabled {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+.upload-bar {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 16px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upload-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.upload-bar__button {
+  background: var(--accent);
+  color: #000;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.upload-bar__button:hover,
+.upload-bar__button:focus-visible {
+  outline: none;
+  transform: translateY(-1px);
+  background: var(--accent-hover);
+}
+
+.upload-bar__button:disabled {
+  opacity: 0.7;
+  transform: none;
+}
+
+.upload-bar__hint {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.upload-bar__message {
+  font-size: 0.9rem;
+}
+
+.upload-bar__message--success {
+  color: var(--accent-hover);
+}
+
+.upload-bar__message--error {
+  color: var(--danger);
+}
+
+.upload-bar__input {
+  display: none;
+}
+
 .library {
   background: rgba(0, 0, 0, 0.35);
   border-radius: 16px;
@@ -326,7 +384,7 @@ button:disabled {
 
 .library__row {
   display: grid;
-  grid-template-columns: 40px 64px minmax(0, 1fr) 90px 80px;
+  grid-template-columns: 40px 64px minmax(0, 1fr) 90px 80px 90px;
   align-items: center;
   padding: 12px 18px;
   background: transparent;
@@ -335,6 +393,7 @@ button:disabled {
   transition: background 120ms ease, transform 120ms ease;
   margin-bottom: 6px;
   gap: 14px;
+  cursor: pointer;
 }
 
 .library__row:hover,
@@ -439,6 +498,30 @@ button:disabled {
   justify-self: end;
   font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.5);
+}
+
+.library__delete {
+  justify-self: end;
+  background: rgba(230, 69, 69, 0.12);
+  color: var(--danger);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.library__delete:hover,
+.library__delete:focus-visible {
+  outline: none;
+  background: rgba(230, 69, 69, 0.22);
+  transform: translateY(-1px);
+}
+
+.library__delete:active {
+  transform: translateY(0);
 }
 
 .library__empty {

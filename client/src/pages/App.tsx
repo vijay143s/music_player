@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Library from './Library';
 import Player from './Player';
 import type { AudioFile, UserProfile } from '../types';
@@ -6,7 +6,15 @@ import type { AudioFile, UserProfile } from '../types';
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 const SESSION_STORAGE_KEY = 'soundbox:user-sessions';
 
-const prettifyName = (name: string) => name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+const prettifyName = (name: string) =>
+  name
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[0-9]+/g, '')
+    .replace(/[^a-zA-Z\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'Track';
+
+type FeedbackMessage = { type: 'success' | 'error'; message: string };
 
 const App: React.FC = () => {
   const [files, setFiles] = useState<AudioFile[]>([]);
@@ -34,6 +42,55 @@ const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [userError, setUserError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [librarySize, setLibrarySize] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState<FeedbackMessage | null>(null);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+
+  const loadFiles = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/drive/list`);
+      if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+      }
+  const data = await response.json();
+      const rawFiles = Array.isArray(data.files) ? (data.files as AudioFile[]) : [];
+  const totalSize = typeof data.totalSize === 'number' ? data.totalSize : 0;
+      const normalizedFiles = rawFiles.map(file => {
+        if (!file.metadata) {
+          return file;
+        }
+        const artworkUrl =
+          file.metadata.artworkUrl ??
+          (file.metadata.artworkPath
+            ? `${API_BASE_URL}/api/stream?path=${encodeURIComponent(file.metadata.artworkPath)}`
+            : undefined);
+
+        if (artworkUrl && artworkUrl !== file.metadata.artworkUrl) {
+          return {
+            ...file,
+            metadata: {
+              ...file.metadata,
+              artworkUrl,
+            },
+          };
+        }
+
+        return file;
+      });
+
+      setFiles(normalizedFiles);
+      setLibrarySize(totalSize);
+    } catch (err) {
+      console.error('Failed to load Dropbox library', err);
+      setError('Unable to load your Dropbox library right now. Please check your token and try again.');
+      setLibrarySize(0);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [API_BASE_URL]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -47,48 +104,6 @@ const App: React.FC = () => {
   }, [userSessions]);
 
   useEffect(() => {
-    const fetchFiles = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/drive/list`);
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        const data = await response.json();
-        const rawFiles = Array.isArray(data.files) ? (data.files as AudioFile[]) : [];
-        const normalizedFiles = rawFiles.map(file => {
-          if (!file.metadata) {
-            return file;
-          }
-          const artworkUrl =
-            file.metadata.artworkUrl ??
-            (file.metadata.artworkPath
-              ? `${API_BASE_URL}/api/stream?path=${encodeURIComponent(file.metadata.artworkPath)}`
-              : undefined);
-
-          if (artworkUrl && artworkUrl !== file.metadata.artworkUrl) {
-            return {
-              ...file,
-              metadata: {
-                ...file.metadata,
-                artworkUrl,
-              },
-            };
-          }
-
-          return file;
-        });
-
-        setFiles(normalizedFiles);
-      } catch (err) {
-        console.error('Failed to load Dropbox library', err);
-        setError('Unable to load your Dropbox library right now. Please check your token and try again.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     const fetchUsers = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/api/users`);
@@ -115,9 +130,142 @@ const App: React.FC = () => {
       }
     };
 
-    fetchFiles();
+    loadFiles();
     fetchUsers();
-  }, [API_BASE_URL]);
+  }, [API_BASE_URL, loadFiles]);
+
+  const uploadTracks = useCallback(
+    async (filesToUpload: File[]) => {
+      if (!filesToUpload.length) {
+        return;
+      }
+
+      setIsUploading(true);
+      setStatusFeedback(null);
+
+      try {
+        const formData = new FormData();
+        filesToUpload.forEach(file => formData.append('files', file));
+
+        const response = await fetch(`${API_BASE_URL}/api/drive/upload`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        const payload = await response.json().catch(() => ({}));
+
+        const uploadedCount = Array.isArray(payload?.uploaded) ? payload.uploaded.length : 0;
+        const skipped = Array.isArray(payload?.skipped) ? payload.skipped : [];
+        const failed = Array.isArray(payload?.failed) ? payload.failed : [];
+        const skippedCount = skipped.length;
+        const failedCount = failed.length;
+
+        const parts: string[] = [];
+        if (uploadedCount) {
+          parts.push(`${uploadedCount} track${uploadedCount === 1 ? '' : 's'} uploaded`);
+        }
+        if (skippedCount) {
+          const duplicateNames = skipped.slice(0, 3).map((item: any) => `"${item.name}"`);
+          const hasOverflow = skippedCount > duplicateNames.length;
+          const detail = duplicateNames.length
+            ? ` (${duplicateNames.join(', ')}${hasOverflow ? ', …' : ''})`
+            : '';
+          parts.push(`${skippedCount} duplicate${skippedCount === 1 ? '' : 's'} blocked${detail}`);
+        }
+        if (failedCount) {
+          parts.push(`${failedCount} upload${failedCount === 1 ? '' : 's'} failed`);
+        }
+
+        const messageFromParts = parts.length ? `${parts.join('. ')}.` : undefined;
+
+        if (!response.ok) {
+          const fallbackMessage =
+            typeof payload?.error === 'string'
+              ? payload.error
+              : messageFromParts ?? 'Upload failed. Please try again.';
+          setStatusFeedback({ type: 'error', message: fallbackMessage });
+          return;
+        }
+
+        const feedbackType: FeedbackMessage['type'] = uploadedCount && failedCount === 0 ? 'success' : 'error';
+        const message = messageFromParts ?? 'Upload finished.';
+        setStatusFeedback({ type: feedbackType, message });
+
+        if (uploadedCount) {
+          await loadFiles();
+        }
+      } catch (err) {
+        console.error('Failed to upload tracks', err);
+        setStatusFeedback({
+          type: 'error',
+          message: 'Upload failed. Please check your connection and try again.',
+        });
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [API_BASE_URL, loadFiles]
+  );
+
+  const handleUploadClick = () => {
+    uploadInputRef.current?.click();
+  };
+
+  const handleUploadChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const filesList = event.target.files;
+    const filesArray = filesList ? Array.from(filesList) : [];
+    if (filesArray.length === 0) {
+      return;
+    }
+
+    await uploadTracks(filesArray);
+    if (uploadInputRef.current) {
+      uploadInputRef.current.value = '';
+    }
+  };
+
+  const handleDelete = useCallback(
+    async (file: AudioFile) => {
+      const password = window.prompt('Enter delete password to remove this track');
+      if (!password) {
+        return;
+      }
+
+      const path = file.path_display ?? file.path_lower;
+      if (!path) {
+        setStatusFeedback({ type: 'error', message: 'Unable to determine the file path for deletion.' });
+        return;
+      }
+
+      setStatusFeedback(null);
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/drive/file`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path, password }),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          const message = typeof payload?.error === 'string' ? payload.error : 'Delete failed. Please try again.';
+          setStatusFeedback({ type: 'error', message });
+          return;
+        }
+
+        setStatusFeedback({ type: 'success', message: `"${file.name}" deleted.` });
+        await loadFiles();
+      } catch (err) {
+        console.error('Failed to delete track', err);
+        setStatusFeedback({
+          type: 'error',
+          message: 'Delete failed. Please check your connection and try again.',
+        });
+      }
+    },
+    [API_BASE_URL, loadFiles]
+  );
 
   const setCurrentTrackForUser = useCallback((userId: string, trackId: string | null) => {
     setUserSessions(prev => ({
@@ -343,6 +491,35 @@ const App: React.FC = () => {
             />
           </section>
 
+          <section className="upload-bar" aria-label="Upload new tracks" aria-live="polite">
+            <input
+              ref={uploadInputRef}
+              type="file"
+              accept="audio/*"
+              multiple
+              className="upload-bar__input"
+              onChange={handleUploadChange}
+              disabled={isUploading}
+              hidden
+            />
+            <div className="upload-bar__actions">
+              <button
+                type="button"
+                className="upload-bar__button"
+                onClick={handleUploadClick}
+                disabled={isUploading}
+              >
+                {isUploading ? 'Uploading...' : 'Upload tracks'}
+              </button>
+              <span className="upload-bar__hint">Similar names over 70% are blocked to prevent duplicates.</span>
+            </div>
+            {statusFeedback ? (
+              <div className={`upload-bar__message upload-bar__message--${statusFeedback.type}`} role="alert">
+                {statusFeedback.message}
+              </div>
+            ) : null}
+          </section>
+
           <section className="library-section" aria-live="polite">
             {error ? (
               <div className="notice notice--error">{error}</div>
@@ -350,6 +527,8 @@ const App: React.FC = () => {
               <Library
                 files={orderedFiles}
                 onPlay={handlePlay}
+                onDelete={handleDelete}
+                totalSize={librarySize}
                 isLoading={isLoading}
                 activeTrackId={activeTrackId}
               />
